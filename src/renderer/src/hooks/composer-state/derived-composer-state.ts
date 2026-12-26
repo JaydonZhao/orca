@@ -35,7 +35,8 @@ export function useDerivedComposerState(
   >
 ) {
   const t = useTranslate()
-  const { sparsePresetsByRepo, worktreesByRepo } = groups.composerTargetStore
+  const { initialChoices, initialProjectGroupId, sparsePresetsByRepo, worktreesByRepo } =
+    groups.composerTargetStore
   const { selectedProjectGroup } = groups.initialTargetState
   const {
     isProjectGroupTarget,
@@ -47,18 +48,33 @@ export function useDerivedComposerState(
   } = groups.runtimeTargetSelection
   const { name } = groups.sourceContextState
   const { linkedGitLabMR, linkedIssue, linkedPR } = groups.workspaceIdentityState
-  const { setupDecision, sparseDirectories, sparseEnabled, sparseSelectedPresetId } =
+  const { setupDecision, setSparseDirectories, setSparseEnabled, setSparseSelectedPresetId, sparseDirectories, sparseEnabled, sparseSelectedPresetId } =
     groups.asyncComposerState
   const { selectedRepoSlug } = groups
   const { checkedHooksContextKey, yamlHooks } = groups.setupHookCheck
 
-  const groupSetup = useProjectGroupSetup(isProjectGroupTarget ? selectedProjectGroup : null)
+  const groupSetup = useProjectGroupSetup(
+    isProjectGroupTarget ? selectedProjectGroup : null,
+    selectedProjectGroup?.id === initialProjectGroupId ? initialChoices?.setupDecision : undefined
+  )
 
   const sparsePresetsForRepo = selectedRepoExecutionHostId
     ? sparsePresetsByRepo[sparsePresetCacheKey(repoId, selectedRepoExecutionHostId)]
     : undefined
 
   const sparsePresets = sparsePresetsForRepo ?? EMPTY_SPARSE_PRESETS
+
+  if (
+    sparsePresetsForRepo &&
+    sparseSelectedPresetId !== null &&
+    sparseSelectedPresetId === initialChoices?.sparse?.presetId &&
+    !sparsePresetsForRepo.some(({ id }) => id === sparseSelectedPresetId)
+  ) {
+    // Deleted since the draft was saved.
+    setSparseEnabled(false)
+    setSparseDirectories('')
+    setSparseSelectedPresetId(null)
+  }
 
   const normalizedSparseDirectories = useMemo(
     () => normalizeSparseDirectoryLines(sparseDirectories),

@@ -45,7 +45,7 @@ export function useQuickSubmitAction(
     selectedTargetNeedsVisibleHost,
     selectedWorkspaceTarget
   } = groups.runtimeTargetSelection
-  const { linkedWorkItem, name, taskSourceContext } = groups.sourceContextState
+  const { agentPrompt, linkedWorkItem, name, taskSourceContext } = groups.sourceContextState
   const {
     baseBranch,
     linkedGitLabMR,
@@ -127,7 +127,7 @@ export function useQuickSubmitAction(
         liveStore.setActivePendingWorktreeCreation(pendingCreationId)
         liveStore.setActiveView('terminal')
         liveStore.setSidebarOpen(true)
-        onCreated?.()
+        onCreated?.('elsewhere')
         return
       }
 
@@ -152,6 +152,7 @@ export function useQuickSubmitAction(
       const memberDraft = getComposerMemberDraft(activeProjectId)
 
       setCreating(true)
+      const startPageDraft = options?.startPageDraft
       const handoff = scheduleComposerCreateHandoff({
         stagingRequest: {
           repoId,
@@ -166,12 +167,16 @@ export function useQuickSubmitAction(
           note: '',
           startupPlan: null,
           quickPrompt: '',
-          quickTelemetry: null
+          quickTelemetry: null,
+          ...(startPageDraft ? { startPageDraft } : {})
         },
         // Why: closing (even under "Create more") keeps a later dismiss from cancelling this submit.
-        onHandOff: () => onCreated?.(),
+        onHandOff: () => onCreated?.('creating'),
         isCancelled: isSubmissionCancelled,
         reopenComposer: () => {
+          if (options?.onReopen?.()) {
+            return
+          }
           const liveSetups = useAppStore.getState().projectHostSetups
           let reopenTarget: WorkspaceCreationTargetHint | undefined
           if (workspaceRunContext) {
@@ -195,6 +200,7 @@ export function useQuickSubmitAction(
             }
           }
           useAppStore.getState().openModal('new-workspace-composer', {
+            reopened: true,
             prefilledName: name,
             initialRepoId: repoId,
             ...(reopenTarget ? { initialWorkspaceTarget: reopenTarget } : {}),
@@ -207,7 +213,8 @@ export function useQuickSubmitAction(
               : {}),
             linkedWorkItem,
             taskSourceContext,
-            telemetrySource
+            telemetrySource,
+            ...(agentPrompt ? { initialPrompt: agentPrompt } : {})
           })
         }
       })
@@ -226,7 +233,12 @@ export function useQuickSubmitAction(
           workspaceRunContext,
           repoId,
           options,
-          handoff,
+          startPageDraft
+            ? {
+                ...handoff,
+                start: (request) => handoff.start({ ...request, startPageDraft })
+              }
+            : handoff,
           memberDraft,
           {
             activeWorkspaceKey: liveStore.activeWorkspaceKey,
@@ -249,6 +261,7 @@ export function useQuickSubmitAction(
       }
     },
     [
+      agentPrompt,
       baseBranch,
       effectiveLinkedPR,
       executeQuickCreation,
