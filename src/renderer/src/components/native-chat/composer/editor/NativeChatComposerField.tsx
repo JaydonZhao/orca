@@ -365,6 +365,8 @@ export function NativeChatComposerField({
                 initialValue={draft}
                 disabled={disabled}
                 sideChat={sideChat}
+                linkedSource={launchPrompt?.toolbar?.linkedSource}
+                onUnlinkSource={launchPrompt?.toolbar?.onUnlinkSource}
                 onChange={editorChange}
                 onKeyDownCapture={editorKeyDownCapture}
                 onBlur={editorBlur}
