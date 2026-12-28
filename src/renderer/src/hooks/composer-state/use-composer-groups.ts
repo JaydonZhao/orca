@@ -174,7 +174,6 @@ export function useComposerGroups(options: ComposerStateInput): ComposerGroups {
     branchStartPointActions
   })
   const workItemSourceActions = useWorkItemSourceActions({
-    composerTargetStore,
     runtimeTargetSelection,
     sourceContextState,
     workspaceIdentityState,
